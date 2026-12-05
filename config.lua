@@ -243,8 +243,12 @@ function config_manager.load(lib, target_group, tab_name)
 
 	if menu["autoload"] and isfile(configs_dir .. "/" .. menu["autoload"] .. ".cfg") then
 		task.defer(function()
-			menu.load_config(menu["autoload"])
-			menu.new_notification("autoloaded config: " .. menu["autoload"], 1)
+			pcall(function()
+				menu.load_config(menu["autoload"])
+			end)
+			pcall(function()
+				menu.new_notification("autoloaded config: " .. menu["autoload"], 1)
+			end)
 		end)
 	end
 
