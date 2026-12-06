@@ -9,10 +9,6 @@ function config_manager.load(lib, target_group, tab_name, options)
 	local menu_references   = lib["menu_references"]
 	local http_service      = game:GetService("HttpService")
 
-	-- -----------------------------------------------------------------
-	--  files
-	-- -----------------------------------------------------------------
-
 	local root        = getgenv().custom_folder or "juju recode"
 	local configs_dir = root .. "/configs"
 	local data_path   = root .. "/data.dat"
@@ -28,12 +24,8 @@ function config_manager.load(lib, target_group, tab_name, options)
 		return configs_dir .. "/" .. name .. ".cfg"
 	end
 
-	-- -----------------------------------------------------------------
-	--  helpers
-	-- -----------------------------------------------------------------
-
 	local function notify(text, kind)
-		menu.new_notification(text, kind or 1) -- 1 = success, 2 = alert, 3 = error
+		menu.new_notification(text, kind or 1)
 	end
 
 	local function clean(name)
@@ -45,7 +37,6 @@ function config_manager.load(lib, target_group, tab_name, options)
 		return name
 	end
 
-	-- 1 - 32 characters, none of the characters that are not allowed in file names (and no dots)
 	local function is_valid(name)
 		return name ~= "" and #name <= 32 and not name:find('[/\\:%*%?"<>|%.]')
 	end
@@ -58,7 +49,6 @@ function config_manager.load(lib, target_group, tab_name, options)
 		return text
 	end
 
-	-- the ui keeps the autoload choice (and its other settings) in data.dat; only touch the autoload key
 	local function read_data()
 		local ok, data = pcall(function()
 			return http_service:JSONDecode(readfile(data_path))
@@ -68,23 +58,17 @@ function config_manager.load(lib, target_group, tab_name, options)
 
 	local function set_autoload(name)
 		local data = read_data()
-		data["autoload"] = name -- nil removes the key
+		data["autoload"] = name
 		pcall(writefile, data_path, http_service:JSONEncode(data))
 		menu["autoload"] = name
 	end
 
-	-- -----------------------------------------------------------------
-	--  interface
-	-- -----------------------------------------------------------------
-
-	-- left column: the list
 	local config_list = target_group:create_panel_section(tab_name, "configs", 1, false, false)
 	menu_references["config_list"] = config_list
 
-	-- right column: manage + autoload (they size themselves and stack under each other)
 	local manage = target_group:create_section(tab_name, "manage", 2)
 
-	local name_box = manage:create_element(
+	manage:create_element(
 		{ ["name"] = "name", ["tip"] = "type a name and press create" },
 		{ ["textbox"] = { ["flag"] = "!config_name_input", ["default"] = "" } }
 	)
@@ -95,21 +79,17 @@ function config_manager.load(lib, target_group, tab_name, options)
 		})
 	end
 
-	local btn_create  = button(manage, "create new", false)
-	local btn_save    = button(manage, "save selected", true)
-	local btn_load    = button(manage, "load selected", false)
-	local btn_delete  = button(manage, "delete selected", true)
-	local btn_refresh = button(manage, "refresh list", false)
+	local btn_create  = button(manage, "create", false)
+	local btn_save    = button(manage, "save", true)
+	local btn_load    = button(manage, "load", false)
+	local btn_delete  = button(manage, "delete", true)
+	local btn_refresh = button(manage, "refresh", false)
 
 	local autoload_section = target_group:create_section(tab_name, "autoload", 2)
 
 	local info_autoload = autoload_section:create_element({ ["name"] = "current" }, { ["info"] = {} })
 	local btn_set       = button(autoload_section, "use selected", false)
 	local btn_clear     = button(autoload_section, "clear autoload", false)
-
-	-- -----------------------------------------------------------------
-	--  list
-	-- -----------------------------------------------------------------
 
 	local function selected_name()
 		local selected = config_list["selected"]
@@ -122,7 +102,6 @@ function config_manager.load(lib, target_group, tab_name, options)
 	end
 
 	local function refresh()
-		-- remove everything that is currently listed
 		local elements = config_list["elements"]
 		for i = #elements, 1, -1 do
 			local element = elements[i]
@@ -140,34 +119,12 @@ function config_manager.load(lib, target_group, tab_name, options)
 			return a:lower() < b:lower()
 		end)
 
-		local icons = menu["icons"] -- { config = ..., autoload = ... } (exposed by the ui)
-
 		for _, name in names do
-			local item_icons = nil
-
-			if icons then
-				if menu["autoload"] == name then
-					item_icons = { icons["autoload"], icons["config"] }
-				else
-					item_icons = { icons["config"] }
-				end
-			end
-
-			config_list:add_item({ ["text"] = name, ["icons"] = item_icons })
+			config_list:add_item({ ["text"] = name })
 		end
 
 		update_info()
 	end
-
-	create_connection(config_list["on_selection_change"], function(name)
-		if name then
-			name_box:set_textbox(name)
-		end
-	end)
-
-	-- -----------------------------------------------------------------
-	--  actions
-	-- -----------------------------------------------------------------
 
 	local function save(name)
 		name = clean(name)
@@ -305,10 +262,6 @@ function config_manager.load(lib, target_group, tab_name, options)
 		notify("autoload cleared", 1)
 	end)
 
-	-- -----------------------------------------------------------------
-	--  autoload
-	-- -----------------------------------------------------------------
-
 	local autoload_done = false
 
 	local function run_autoload(force)
@@ -335,7 +288,6 @@ function config_manager.load(lib, target_group, tab_name, options)
 
 	refresh()
 
-	-- run after the rest of the script has created its elements (a config can only fill what already exists)
 	if options["autoload"] ~= false then
 		task.defer(run_autoload)
 	end
